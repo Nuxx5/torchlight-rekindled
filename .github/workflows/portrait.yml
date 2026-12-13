@@ -1,0 +1,70 @@
+name: Portrait IPA
+on:
+  push:
+    branches: [ios-portrait]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: recursive
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Prepare dependencies
+        run: |
+          python3 -m pip install Pillow 'cmake>=3.28,<4'
+          python3 scripts/fetch_stb.py
+          python3 scripts/apply_patches.py
+      - name: Build OGRE
+        run: python3 scripts/build_ogre.py --platform ios
+      - name: Build iPhone and iPad app
+        run: |
+          cmake -S . -B build-ios -G Xcode \
+            -DCMAKE_SYSTEM_NAME=iOS -DCMAKE_OSX_SYSROOT=iphoneos \
+            -DCMAKE_OSX_ARCHITECTURES=arm64 -DCMAKE_OSX_DEPLOYMENT_TARGET=15.0 \
+            -DTL_OGRE_BUILD_DIR="$PWD/build-ogre-ios-xcode" \
+            -DTL_IOS_GAME_DATA_DIR="" -DCMAKE_XCODE_ATTRIBUTE_CODE_SIGNING_ALLOWED=NO
+          cmake --build build-ios --config Release --target torchlight
+      - name: Package and verify
+        run: |
+          mkdir Payload
+          cp -R build-ios/Release-iphoneos/torchlight.app Payload/
+          app=Payload/torchlight.app
+          plutil -lint "$app/Info.plist"
+          test "$(plutil -extract UISupportedInterfaceOrientations.0 raw "$app/Info.plist")" = UIInterfaceOrientationPortrait
+          lipo -verify_arch arm64 "$app/torchlight"
+          test -d "$app/ui_pack"
+          ditto -c -k --norsrc --keepParent Payload Torchlight-Portrait-unsigned.ipa
+          unzip -tq Torchlight-Portrait-unsigned.ipa
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Portrait-IPA
+          path: Torchlight-Portrait-unsigned.ipa
+          if-no-files-found: error
+  publish:
+    needs: build
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: Portrait-IPA
+      - name: Publish unsigned prerelease
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="ios-portrait-${GITHUB_SHA:0:10}"
+          gh release create "$tag" Torchlight-Portrait-unsigned.ipa \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --prerelease \
+            --title "Torchlight Rekindled — iOS Portrait" \
+            --notes "Unsigned arm64 IPA for personal signing. Requires your own game data."
