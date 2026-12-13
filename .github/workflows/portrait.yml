@@ -24,7 +24,16 @@ jobs:
           python3 -m pip install Pillow 'cmake>=3.28,<4'
           python3 scripts/fetch_stb.py
           python3 scripts/apply_patches.py
+      - uses: actions/cache@v4
+        id: ogre
+        with:
+          path: |
+            build-ogre-ios-xcode/lib
+            build-ogre-ios-xcode/include
+            build-ogre-ios-xcode/Dependencies
+          key: ogre-ios-03ba0d9-${{ hashFiles('patches/ogre/*', 'scripts/build_ogre.py') }}
       - name: Build OGRE
+        if: steps.ogre.outputs.cache-hit != 'true'
         run: python3 scripts/build_ogre.py --platform ios
       - name: Build iPhone and iPad app
         run: |
@@ -41,7 +50,7 @@ jobs:
           app=Payload/torchlight.app
           plutil -lint "$app/Info.plist"
           test "$(plutil -extract UISupportedInterfaceOrientations.0 raw "$app/Info.plist")" = UIInterfaceOrientationPortrait
-          lipo -verify_arch arm64 "$app/torchlight"
+          lipo "$app/torchlight" -verify_arch arm64
           test -d "$app/ui_pack"
           ditto -c -k --norsrc --keepParent Payload Torchlight-Portrait-unsigned.ipa
           unzip -tq Torchlight-Portrait-unsigned.ipa
