@@ -1,3 +1,4 @@
+#include "core/portrait.h"
 #include "render/cinematic_menu.h"
 
 #include "core/audio.h"
@@ -235,7 +236,7 @@ void CinematicMenu::layout() {
     const float down = static_cast<float>(height_ ? height_ : 1);
     // `logo.imageset`'s height, else `loading.imageset`'s (768 on both releases).
     const float scale =
-        down / authored_height(logo_set_.ok ? logo_set_ : loading_set_, kNativeHeight);
+        tl::core::portrait::canvas(across, down) / authored_height(logo_set_.ok ? logo_set_ : loading_set_, kNativeHeight);
 
     size_t serial = 0;
     auto add_panel = [&](Ogre::Overlay* into, const tl::formats::Imageset& set,
@@ -278,7 +279,7 @@ void CinematicMenu::layout() {
     // Spans full width from slightly above the text crawl box down to the bottom
     // of the screen, with a smooth top fade to blend seamlessly with the artwork.
     if (text_bg_overlay_ && text_bg_material_) {
-        const float bg_top = down - (370.0f * scale);
+        const float bg_top = down - tl::core::portrait::bottom(across, down) - (370.0f * scale);
         const float bg_h = down - bg_top;
         auto* bg_p = static_cast<Ogre::PanelOverlayElement*>(
             overlays.createOverlayElement("Panel", "tl/intro/p_text_bg"));
@@ -296,7 +297,7 @@ void CinematicMenu::layout() {
         const float w = bar.wide * scale;
         const float h = bar.tall * scale;
         const float x = bar.rel_x * across + bar.off_x * scale;
-        const float y = bar.rel_y * down + bar.off_y * scale;
+        const float y = bar.rel_y * (down - tl::core::portrait::bottom(across, down)) + bar.off_y * scale;
         add_panel(bars_overlay_, logo_set_, logo_material_, logo_texture_, bar.image, x, y, w, h);
     }
 
@@ -305,7 +306,7 @@ void CinematicMenu::layout() {
     const float btn_w = 246.0f * scale;
     const float btn_h = 44.0f * scale;
     const float btn_x = (across * 0.5f) + (251.0f * scale);
-    const float btn_y = down - (64.0f * scale);
+    const float btn_y = down - tl::core::portrait::bottom(across, down) - (64.0f * scale);
 
     button_panel_ = add_panel(button_overlay_, hud_set_, hud_material_, hud_texture_, kButtonNormal,
                               btn_x, btn_y, btn_w, btn_h);
@@ -319,7 +320,7 @@ void CinematicMenu::layout() {
     panels_.push_back(btn_container);
 
     const float label_pts = 14.0f;
-    const float label_h_rel = label_pts * ui_points_to_pixels() / kNativeHeight;
+    const float label_h_rel = label_pts * ui_points_to_pixels() * scale / down;
     const float shadow_off = kLabelShadow / down;
     const float btn_center_x = (btn_x + btn_w * 0.5f) / across;
     const float btn_center_y = (btn_y + (btn_h - label_h_rel * down) * 0.5f) / down;
@@ -350,7 +351,7 @@ void CinematicMenu::layout() {
     // `DialogTextFrame` inside it at {0,10} is 900x200 and clips `DialogText`,
     // a 900x200 window of its own that `updateTextDisplay` slides up into it.
     const float box_w = 900.0f * scale;
-    const float box_top_y = down - (320.0f * scale) + (10.0f * scale);
+    const float box_top_y = down - tl::core::portrait::bottom(across, down) - (320.0f * scale) + (10.0f * scale);
     const float box_h = 200.0f * scale;
     const float box_x = across * 0.5f - (440.0f * scale);
     window_height_px_ = box_h;
@@ -374,7 +375,7 @@ void CinematicMenu::layout() {
     // INVENTED: the size and the line spacing. The layout asks for the `Serif`
     // font, whose own metrics are not read.
     const float text_pts = 11.0f;
-    line_height_rel_ = text_pts * ui_points_to_pixels() / kNativeHeight;
+    line_height_rel_ = text_pts * ui_points_to_pixels() * scale / down;
     line_step_rel_ = line_height_rel_ * 1.25f;
 
     std::vector<std::string> wrapped_lines =
@@ -449,7 +450,8 @@ void CinematicMenu::place_text(float offset_pixels) {
         // same wipe, glyph row by glyph row, that much lower. A line still
         // wholly under the bar is not drawn at all. Nothing crosses the
         // frame's upper edge: the text comes to rest there.
-        const float bar_top_rel = 1.0f - 89.0f * (down / kNativeHeight) / down;
+        const float bar_top_rel = 1.0f - (tl::core::portrait::bottom(width_, down) +
+            89.0f * tl::core::portrait::canvas(width_, down) / kNativeHeight) / down;
         if (y >= bar_top_rel) {
             line.text->hide();
             if (line.shadow) line.shadow->hide();

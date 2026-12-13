@@ -1,3 +1,4 @@
+#include "core/portrait.h"
 // The character creation screen. Two screens: the console's own
 // (`media/UI/charactercreate.uilayout`, Xbox data only), placed from that layout and driven by
 // `CNewGameMenu`'s pad logic in `core/new_game_menu.h`; and the PC's
@@ -897,7 +898,7 @@ void CharacterCreate::layout() {
     const float down = static_cast<float>(height_ > 0 ? height_ : 1);
     // The screen's authored height: the console art's on the console screen, the
     // PC logo set's on the PC one (see MainMenu::layout()).
-    scale_ = down / authored_height(console_mode_ ? widgets1_art_.set : logo_set_, kNativeHeight);
+    scale_ = tl::core::portrait::canvas(across, down) / authored_height(console_mode_ ? widgets1_art_.set : logo_set_, kNativeHeight);
 
     if (console_mode_) {
         layout_console(across, down);
@@ -915,7 +916,7 @@ void CharacterCreate::layout() {
     auto place = [&](Widget& widget) {
         if (widget.panel == nullptr) return;
         const float left = widget.rel_x * across + widget.off_x * scale_;
-        const float top = widget.rel_y * down + widget.off_y * scale_;
+        const float top = tl::core::portrait::safe_top + widget.rel_y * (down - tl::core::portrait::safe_top - tl::core::portrait::bottom(across, down)) + widget.off_y * scale_;
         const float wide = widget.wide * scale_;
         const float tall = widget.tall * scale_;
         widget.panel->setPosition(left / across, top / down);
@@ -961,7 +962,7 @@ void CharacterCreate::layout_console(float across, float down) {
     auto place = [&](Widget& widget) {
         if (widget.panel == nullptr) return;
         const float left = widget.rel_x * across + widget.off_x * scale_;
-        const float top = widget.rel_y * down + widget.off_y * scale_;
+        const float top = tl::core::portrait::safe_top + widget.rel_y * (down - tl::core::portrait::safe_top - tl::core::portrait::bottom(across, down)) + widget.off_y * scale_;
         const float wide = widget.wide * scale_;
         const float tall = widget.tall * scale_;
         if (widget.slice >= 0) {
@@ -997,7 +998,7 @@ void CharacterCreate::layout_console(float across, float down) {
     // The prompt bar rides with the bottom strip: 1024 units wide, centred, and
     // against the bottom edge.
     const float strip_left = (across - 1024.0f * scale_) * 0.5f;
-    const float strip_top = down - 93.0f * scale_;
+    const float strip_top = down - tl::core::portrait::bottom(across, down) - 93.0f * scale_;
     for (Widget& glyph : console_bar_) {
         if (glyph.panel == nullptr) continue;
         put(glyph, strip_left + glyph.off_x * scale_, strip_top + glyph.off_y * scale_,
@@ -1008,7 +1009,7 @@ void CharacterCreate::layout_console(float across, float down) {
 
     // A look's `AbsoluteDim` is in display pixels, which on the console's own
     // 720-line output are these.
-    const float pixel = down / 720.0f;
+    const float pixel = tl::core::portrait::canvas(across, down) / 720.0f;
     for (ConsoleLabel& label : console_labels_) {
         if (label.text == nullptr) continue;
         const float line = label.points * points_to_char_pixels() * scale_;
@@ -1016,7 +1017,7 @@ void CharacterCreate::layout_console(float across, float down) {
                                    ? (across - label.wide * scale_) * 0.5f + label.x * scale_
                                : label.in_bottom_bar ? strip_left + label.x * scale_
                                                      : label.x * scale_;
-        float top = label.in_bottom_bar ? strip_top + label.y * scale_ : label.y * scale_;
+        float top = label.in_bottom_bar ? strip_top + label.y * scale_ : tl::core::portrait::safe_top + label.y * scale_;
         const float left = label.text_centred ? box_left + label.wide * scale_ * 0.5f : box_left;
         if (label.v_centred) {
             // One line, centred in the box: every centred window here holds

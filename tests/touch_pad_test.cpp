@@ -1,3 +1,4 @@
+#include "core/portrait.h"
 // The on-screen pad: which control a touch lands on, and what it reads.
 #include "core/touch_pad.h"
 #include "test_support.h"
@@ -118,4 +119,54 @@ TL_TEST(touch_pad_shape_count_is_fixed) {
     pad.touch_down(1, 2376.0f - 0.23f * 968.0f, 968.0f - 0.33f * 968.0f + 0.11f * 968.0f);
     TL_CHECK(pad.shapes().size() == idle);
     TL_CHECK(idle == 21);  // 2 sticks x 2, R3, L3, D-pad base + 4, ABXY, 4 shoulders, Back, Start
+}
+
+TL_TEST(portrait_controls_respect_insets_and_handedness) {
+    namespace layout = tl::core::portrait;
+    struct RestoreInsets {
+        float top = layout::safe_top, bottom = layout::safe_bottom;
+        ~RestoreInsets() {
+            layout::safe_top = top;
+            layout::safe_bottom = bottom;
+        }
+    } restore;
+    struct Display { float w, h, top, bottom; };
+    for (Display d : {Display{390, 844, 47, 34}, Display{375, 667, 20, 0},
+                      Display{768, 1024, 24, 20}}) {
+        layout::safe_top = d.top;
+        layout::safe_bottom = d.bottom;
+        for (int mode : {0, 1, 2}) {
+            for (float size : {0.8f, 1.0f, 1.25f}) {
+                TouchPad pad;
+                pad.set_screen(d.w, d.h);
+                pad.set_visible(true);
+                pad.set_visual_options(size, 1, 0, mode);
+                const auto shapes = pad.shapes();
+                for (const auto& s : shapes) {
+                    TL_CHECK(s.x >= s.radius && s.x + s.radius <= d.w);
+                    TL_CHECK(s.y - s.radius >= d.top && s.y + s.radius <= d.h - d.bottom);
+                }
+                const auto* a = labelled(shapes, "A");
+                TL_CHECK(a && (a->x < d.w * .5f) == (mode == 1));
+                const float x = mode == 1 ? .8f * d.w : .2f * d.w;
+                const float y = d.h - d.bottom - .18f * layout::controls(d.w, d.h);
+                pad.touch_down(0, x, y);
+                pad.touch_move(0, x, y - .1f * d.w);
+                pad.touch_down(1, a->x, a->y);
+                TL_CHECK(pad.peek().ly < 0 && (pad.peek().held & TouchPad::kA));
+            }
+        }
+    }
+}
+
+TL_TEST(portrait_projection_and_map) {
+    namespace layout = tl::core::portrait;
+    TL_CHECK(layout::fov(1.78f) == 35);
+    for (float aspect : {.46f, .56f, .75f}) {
+        const auto map = layout::minimap(aspect);
+        TL_CHECK(map.left + map.width <= 1 && map.top + map.height <= 1);
+        TL_CHECK(std::abs(map.width * aspect - map.height) < .0001f);
+        TL_CHECK(layout::fov(aspect) > 35 && layout::fov(aspect) < 54);
+        TL_CHECK(layout::canvas(aspect, 1) * 4 / 3 <= aspect + .0001f);
+    }
 }

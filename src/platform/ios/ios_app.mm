@@ -18,6 +18,7 @@
 #include <memory>
 #include <mutex>
 #include "core/touch_pad.h"
+#include "core/portrait.h"
 #include "platform/ios/ios_app.h"
 
 extern int tl_engine_main(int argc, char** argv);
@@ -190,7 +191,7 @@ static std::vector<std::string> discoverModMediaFolders(const std::string& docum
 @implementation TorchlightViewController
 - (BOOL)shouldAutorotate { return YES; }
 - (UIInterfaceOrientationMask)supportedInterfaceOrientations {
-    return UIInterfaceOrientationMaskLandscape;
+    return UIInterfaceOrientationMaskPortrait;
 }
 @end
 
@@ -236,6 +237,9 @@ static std::vector<std::string> discoverModMediaFolders(const std::string& docum
         const CGFloat scale = windowScene.screen.nativeScale;
         const int width = (int)(self.window.bounds.size.width * scale);
         const int height = (int)(self.window.bounds.size.height * scale);
+        [self.window layoutIfNeeded];
+        tl::core::portrait::safe_top = self.window.safeAreaInsets.top * scale;
+        tl::core::portrait::safe_bottom = self.window.safeAreaInsets.bottom * scale;
         tl::core::touch_pad().set_screen((float)width, (float)height);
         std::string root = std::string(docs.UTF8String) + "/";
         std::string bundledGameData =

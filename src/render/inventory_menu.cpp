@@ -1,3 +1,4 @@
+#include "core/portrait.h"
 // The in-game Menu system, drawn from the Xbox 360 release's
 // `media/UI/mastermenu_xenon.layout`, `media/UI/charctermenu_xenon.layout`,
 // `media/UI/inventorymenu_xenon.layout`, `media/UI/statsmenu_xenon.layout`,
@@ -285,7 +286,7 @@ bool InventoryMenu::create(const std::string& group, unsigned width, unsigned he
     destroy();
     width_ = width;
     height_ = height;
-    scale_ = static_cast<float>(height_) / 768.0f;
+    scale_ = tl::core::portrait::canvas(width_, height_) / 768.0f;
 
     if (!load_art(group)) {
         destroy();
@@ -1188,7 +1189,7 @@ void InventoryMenu::build(const tl::formats::UiObject& object, int parent,
 }
 
 void InventoryMenu::layout() {
-    scale_ = static_cast<float>(height_) / 768.0f;
+    scale_ = tl::core::portrait::canvas(width_, height_) / 768.0f;
     const float across = static_cast<float>(width_ > 0 ? width_ : 1);
     const float down = static_cast<float>(height_ > 0 ? height_ : 1);
 
@@ -1197,11 +1198,11 @@ void InventoryMenu::layout() {
         const float parent_left =
             node.parent < 0 ? 0.0f : nodes_[static_cast<size_t>(node.parent)].left * across;
         const float parent_top =
-            node.parent < 0 ? 0.0f : nodes_[static_cast<size_t>(node.parent)].top * down;
+            node.parent < 0 ? tl::core::portrait::safe_top : nodes_[static_cast<size_t>(node.parent)].top * down;
         const float parent_wide =
             node.parent < 0 ? across : nodes_[static_cast<size_t>(node.parent)].width * across;
         const float parent_tall =
-            node.parent < 0 ? down : nodes_[static_cast<size_t>(node.parent)].height * down;
+            node.parent < 0 ? down - tl::core::portrait::safe_top - tl::core::portrait::bottom(across, down) : nodes_[static_cast<size_t>(node.parent)].height * down;
 
         float left = node.off_x * scale_;
         float top = node.off_y * scale_;

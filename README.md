@@ -204,11 +204,22 @@ switches, the frame-rate overlay (`fps`) and the free camera (`free_camera`). An
 
 ### iOS
 
-#### iOS 1.0.3 changes
+#### Portrait build
+
+This branch runs full-screen in portrait on iPhone and iPad. Movement and
+actions sit on opposite sides of the lower screen. Start and Back sit near
+the top. The movement stick floats within the lower control area, leaving
+the playfield available for taps and pinch zoom.
+
+The camera widens its vertical field of view in town and dungeons and
+frames the player above the controls. Level geometry, model proportions
+and save data are unchanged. The app uses the same bundle identifier as
+the landscape version. Back up Documents before replacing an installation.
+
+#### Earlier iOS 1.0.3 changes
 
 - **Camera pitch setting is clearer:** the Options row now reads **Invert Camera Pitch: Off/On**. It reverses the vertical camera movement for the right stick and touch camera controls.
 - **Cleaner touch HUD:** the redundant **Use** button has been removed. The **A** button continues to interact, confirm, equip, transfer, and buy.
-- **Landscape release:** this build keeps the established landscape layout and controls.
 
 Pet-to-town and shared-stash features are available in this source tree; they are
 not new in this 1.0.3 update.

@@ -1,3 +1,4 @@
+#include "core/portrait.h"
 // The in-game HUD, from `media/UI/hud_xenon.layout` and `pethud_xenon.layout`. Every offset is read
 // from those files at runtime; the only numbers here are the format's own (src/formats/uilayout.h).
 #include "render/game_hud.h"
@@ -539,18 +540,18 @@ void GameHud::layout() {
     const float native = sets_.empty() || sets_.front().native_height <= 0
                              ? kNativeHeight
                              : static_cast<float>(sets_.front().native_height);
-    scale_ = (down / native) * compact_scale_;
+    scale_ = (tl::core::portrait::canvas(across, down) / native) * compact_scale_;
 
     // One pass, parents first: `build()` pushes an object before its children.
     for (Node& node : nodes_) {
         const float parent_left =
             node.parent < 0 ? 0.0f : nodes_[static_cast<size_t>(node.parent)].left;
         const float parent_top =
-            node.parent < 0 ? 0.0f : nodes_[static_cast<size_t>(node.parent)].top;
+            node.parent < 0 ? tl::core::portrait::safe_top / down : nodes_[static_cast<size_t>(node.parent)].top;
         const float parent_wide =
             node.parent < 0 ? across : nodes_[static_cast<size_t>(node.parent)].width * across;
         const float parent_tall =
-            node.parent < 0 ? down : nodes_[static_cast<size_t>(node.parent)].height * down;
+            node.parent < 0 ? down - tl::core::portrait::safe_top - tl::core::portrait::bottom(across, down) : nodes_[static_cast<size_t>(node.parent)].height * down;
 
         // The rectangle, exactly as the `.uilayout` export writes it:
         //     min = {0, OFFSET}          max = {SCALE, OFFSET + EXTENT}
@@ -935,7 +936,7 @@ void GameHud::layout_labels() {
     const float down = static_cast<float>(height_ > 0 ? height_ : 1);
     // Everything below is in the console's pixels, turned into the screen's at
     // the end: `pixel` screen pixels to one of them.
-    const float pixel = down / kConsoleLines;
+    const float pixel = (across < down ? across : down) / kConsoleLines;
     const float screen_wide = across / pixel;
     // The setting multiplies by, the console's `YRATIO`: its
     // 720 lines over the 768 the interface was authored for.
@@ -972,7 +973,7 @@ void GameHud::layout_labels() {
             measure_text(font, label.text, char_height, across, down) * across / pixel;
         const tl::core::ItemLabelRect size = tl::core::item_label_size(extent, line, ratio);
         const tl::core::ItemLabelRect at = tl::core::place_item_label(
-            size, label.at_x / pixel, label.at_y / pixel, screen_wide, kConsoleLines);
+            size, label.at_x / pixel, label.at_y / pixel, screen_wide, (down - tl::core::portrait::bottom(across, down)) / pixel);
 
         // The frame: corners at their own size, edges stretched between them,
         // the middle filling what is left.

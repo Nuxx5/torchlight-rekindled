@@ -1,3 +1,4 @@
+#include "core/portrait.h"
 // The loading screen: the console's `loading.uilayout`, or the PC's artwork,
 // bars and tip; split from menu.cpp.
 #include <OgreFont.h>
@@ -117,24 +118,26 @@ void LoadingScreen::choose_tip() {
     const float across = static_cast<float>(width_ ? width_ : 1);
     const float native =
         logo_set_.native_height > 0 ? static_cast<float>(logo_set_.native_height) : kNativeHeight;
-    const float scale = down / native;
+    const float scale = tl::core::portrait::canvas(across, down) / native;
 
+    const float tip_height = kFontSize * points_to_char_pixels() *
+        tl::core::portrait::canvas(across, down) / (kNativeHeight * down);
     // `TipText` spans the full width and the bottom bar's height (`{{0,0},{1,-89}}`,
     // `{{1,0},{0,89}}`), `WordWrapCentreAligned` and `CentreAligned`: wrapped at the whole width,
     // centred in the bar.
     const std::vector<std::string> lines =
         wrap_text(tip_->getFont(), tips_[which], 1.0f,
-                  kFontSize * points_to_char_pixels() / kNativeHeight, across, down);
+                  tip_height, across, down);
     std::string body;
     for (size_t i = 0; i < lines.size(); ++i) {
         if (i > 0) body += "\n";
         body += lines[i];
     }
     const float bar_top = down - 89.0f * scale;
-    const float block = kFontSize * points_to_char_pixels() / kNativeHeight * 1.35f *
+    const float block = tip_height * 1.35f *
                         static_cast<float>(lines.size());
     tip_->setPosition(0.5f, (bar_top + (89.0f * scale - block * down) * 0.5f) / down);
-    set_char_height(tip_, kFontSize * points_to_char_pixels() / kNativeHeight);
+    set_char_height(tip_, tip_height);
     tip_->setCaption(body);
     tip_->show();
     TL_LOG_INFO("loading screen: tip %zu of %zu, \"%s\"", which + 1, tips_.size(),
@@ -178,7 +181,6 @@ void LoadingScreen::build_tip() {
         overlays.createOverlayElement("TextArea", "tl/loading/tip"));
     tip_->setMetricsMode(Ogre::GMM_RELATIVE);
     tip_->setFontName(kFontName, Ogre::RGN_INTERNAL);
-    set_char_height(tip_, kFontSize * points_to_char_pixels() / kNativeHeight);
     tip_->setAlignment(Ogre::TextAreaOverlayElement::Center);
     // `TextColour` is `FFFFFFFF` in the layout: plain white.
     tip_->setColour(Ogre::ColourValue::White);
@@ -224,7 +226,7 @@ bool LoadingScreen::show(const std::string& group, unsigned width, unsigned heig
 
             const float across = static_cast<float>(width_ ? width_ : 1);
             const float down = static_cast<float>(height_ ? height_ : 1);
-            const float scale = down / authored_height(logo_set_, kNativeHeight);
+            const float scale = tl::core::portrait::canvas(across, down) / authored_height(logo_set_, kNativeHeight);
 
             size_t serial = 0;
             auto add = [&](Ogre::Overlay* into, const tl::formats::Imageset& set,

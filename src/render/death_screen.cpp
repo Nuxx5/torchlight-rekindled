@@ -1,3 +1,4 @@
+#include "core/portrait.h"
 // The death screen, from `media/UI/resurrect_xenon.layout`. Every offset is read
 // out of the layout at runtime; the item-text frame's five numbers are the ones
 // `ceguiWidgets.looknfeel` gives it (see quest_dialog.cpp).
@@ -447,7 +448,7 @@ void DeathScreen::layout() {
     if (!built_) return;
     const float across = static_cast<float>(width_ > 0 ? width_ : 1);
     const float down = static_cast<float>(height_ > 0 ? height_ : 1);
-    const float scale = down / native_height_;
+    const float scale = tl::core::portrait::canvas(across, down) / native_height_;
 
     Ogre::FontPtr font = Ogre::FontManager::getSingleton().getByName(kFontName, Ogre::RGN_INTERNAL);
     if (font && !font->isLoaded()) font->load();
@@ -456,9 +457,9 @@ void DeathScreen::layout() {
         Node& node = nodes_[i];
         const Node* parent = node.parent < 0 ? nullptr : &nodes_[static_cast<size_t>(node.parent)];
         const float parent_left = parent == nullptr ? 0.0f : parent->left;
-        const float parent_top = parent == nullptr ? 0.0f : parent->top;
+        const float parent_top = parent == nullptr ? tl::core::portrait::safe_top / down : parent->top;
         const float parent_wide = parent == nullptr ? across : parent->width * across;
-        const float parent_tall = parent == nullptr ? down : parent->height * down;
+        const float parent_tall = parent == nullptr ? down - tl::core::portrait::safe_top - tl::core::portrait::bottom(across, down) : parent->height * down;
 
         float left = node.off_x * scale;
         float top = node.off_y * scale;

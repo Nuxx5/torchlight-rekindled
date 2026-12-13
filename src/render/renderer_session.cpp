@@ -1,3 +1,4 @@
+#include "core/portrait.h"
 // The renderer's implementation: debug drivers, menus, dungeon transitions, level memory, saves.
 // Split from renderer.cpp; the shared
 // declarations are in renderer_impl.h.
@@ -3834,11 +3835,8 @@ bool Renderer::dump_frame(const std::string& png_path) {
         // Bottom-right circular minimap.
         const float aspect =
             static_cast<float>(m.config.width) / static_cast<float>(m.config.height);
-        const float h = 0.240f;
-        const float w = h / aspect;
-        const float top = 0.7896f - (h * 0.5f);
-        const float left = 0.8973f - (w * 0.5f);
-        auto_vp->setDimensions(left, top, w, h);
+        const auto rect = tl::core::portrait::minimap(aspect);
+        auto_vp->setDimensions(rect.left, rect.top, rect.width, rect.height);
     }
 
     if (m.config.dump_gamma) m.display_gamma.attach(render_target);

@@ -1,3 +1,4 @@
+#include "core/portrait.h"
 // The quest offer window, from `media/UI/questdialogmenu_xenon.layout`. Every offset is read from
 // the file at runtime; the only numbers here are the frame's from `ceguiWidget/ItemText`'s
 // look'n'feel (add_item_text_frame()).
@@ -682,18 +683,18 @@ void QuestDialogScreen::layout() {
     const float native = sets_.empty() || sets_.front().native_height <= 0
                              ? kNativeHeight
                              : static_cast<float>(sets_.front().native_height);
-    scale_ = down / native;
+    scale_ = tl::core::portrait::canvas(across, down) / native;
 
     for (size_t i = 0; i < nodes_.size(); ++i) {
         Node& node = nodes_[i];
         const float parent_left =
             node.parent < 0 ? 0.0f : nodes_[static_cast<size_t>(node.parent)].left;
         const float parent_top =
-            node.parent < 0 ? 0.0f : nodes_[static_cast<size_t>(node.parent)].top;
+            node.parent < 0 ? tl::core::portrait::safe_top / down : nodes_[static_cast<size_t>(node.parent)].top;
         const float parent_wide =
             node.parent < 0 ? across : nodes_[static_cast<size_t>(node.parent)].width * across;
         const float parent_tall =
-            node.parent < 0 ? down : nodes_[static_cast<size_t>(node.parent)].height * down;
+            node.parent < 0 ? down - tl::core::portrait::safe_top - tl::core::portrait::bottom(across, down) : nodes_[static_cast<size_t>(node.parent)].height * down;
 
         float left = node.off_x * scale_;
         float top = node.off_y * scale_;

@@ -1,3 +1,4 @@
+#include "core/portrait.h"
 #include "render/automap.h"
 
 #include "core/log.h"
@@ -974,13 +975,8 @@ void Automap::update_viewport_dimensions() {
     } else {
         // Minimap mode: a bottom-right circle.
         const float aspect = win_w / win_h;
-        const float h = 0.240f;
-        const float w = h / aspect;              // 1:1 circular aspect ratio
-        const float top = 0.7896f - (h * 0.5f);  // 0.6696f
-        const float left = 0.8973f - (w * 0.5f);
-
-        mViewport->setDimensions(std::max(0.0f, left), std::max(0.0f, top), std::min(1.0f, w),
-                                 std::min(1.0f, h));
+        const auto rect = tl::core::portrait::minimap(aspect);
+        mViewport->setDimensions(rect.left, rect.top, rect.width, rect.height);
         mCamera->setAspectRatio(1.0f);
 
         if (mCullQuad) mCullQuad->setVisible(true);

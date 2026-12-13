@@ -1,3 +1,4 @@
+#include "core/portrait.h"
 // The on-screen pad (touch_pad.h). PORT: the port's own throughout.
 #include "core/touch_pad.h"
 
@@ -131,6 +132,43 @@ void TouchPad::layout() {
     add(Kind::kButton, kStart, 0.5f * w + 0.09f * u, menu_y, 0.045f * u * control_scale_,
         0.06f * u * control_scale_, "Start", 0);
 
+    if (w < h) {
+        // Keep the saved slot order. Mirror the whole cluster for right-stick
+        // movement so the face buttons always belong to the opposite thumb.
+        const float unit = portrait::controls(w, h);
+        const float factor = unit / u;
+        stick_radius_ *= factor;
+        knob_radius_ *= factor;
+        right_stick_radius_ *= factor;
+        right_knob_radius_ *= factor;
+        dpad_arm_ *= factor;
+        dpad_button_ *= factor;
+        auto place = [&](size_t index, float x, float lift) {
+            Control& c = controls_[index];
+            c.x = (right_hand ? 1 - x : x) * w;
+            c.y = h - portrait::safe_bottom - lift * unit;
+            c.radius *= factor;
+            c.reach *= factor;
+        };
+        place(0, .20f, .18f);
+        place(1, .50f, .14f);
+        place(2, .58f, .34f);
+        place(3, .42f, .34f);
+        place(4, .19f, .49f);
+        const float dx = (right_hand ? -arm : arm) * factor / w;
+        place(5, .77f, .24f - arm / u);
+        place(6, .77f + dx, .24f);
+        place(7, .77f - dx, .24f);
+        place(8, .77f, .24f + arm / u);
+        place(10, .40f, .55f);
+        place(11, .56f, .55f);
+        place(12, .72f, .55f);
+        place(13, .88f, .55f);
+        for (size_t i : {14u, 15u}) {
+            controls_[i].y = portrait::safe_top + .09f * u;
+        }
+    }
+
     for (std::size_t i = 0; i < controls_.size() && 2 * i + 1 < layout_offsets_.size(); ++i) {
         controls_[i].x += layout_offsets_[2 * i] * u;
         controls_[i].y += layout_offsets_[2 * i + 1] * u;
@@ -158,7 +196,9 @@ int TouchPad::control_at(float x, float y) const {
     const bool in_stick_zone = layout_mode_ == 1 ? x > (1.0f - kLeftZoneWidth) * width_
                               : layout_mode_ == 2 ? x < kLeftZoneWidth * width_
                                                   : x < kLeftZoneWidth * width_;
-    if (in_stick_zone && y > kLeftZoneTop * u) {
+    const float zone_top = width_ < height_ ? height_ - portrait::bottom(width_, height_)
+                                            : kLeftZoneTop * u;
+    if (in_stick_zone && y > zone_top) {
         for (int i = 0; i < static_cast<int>(controls_.size()); ++i) {
             if (controls_[static_cast<std::size_t>(i)].kind == Kind::kLeftStick) return i;
         }

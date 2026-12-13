@@ -1,3 +1,4 @@
+#include "core/portrait.h"
 #include "render/hud.h"
 
 #include "core/log.h"
@@ -518,7 +519,8 @@ void Hud::layout_floaties() {
         }
 
         const float char_h =
-            (item.char_height > 0.0f ? item.char_height : kFloatyHeight) * ui_text_scale();
+            (item.char_height > 0.0f ? item.char_height : kFloatyHeight) * ui_text_scale() *
+            (width_ < height_ ? 1.25f * width_ / height_ : 1.0f);
         const std::vector<std::string> lines = wrap(item.text, kFloatyWrap, char_h);
         std::string body;
         for (size_t l = 0; l < lines.size(); ++l) {
@@ -574,7 +576,11 @@ void Hud::layout() {
     // letterboxing never covers what is being said.
     constexpr float kMargin = 0.06f;
     const float box_width = 1.0f - 2.0f * kMargin;
-    const float padding = kLineHeight * 0.6f;
+    const float line_height = kLineHeight * ui_text_scale() *
+        (width_ < height_ ? 1.25f * width_ / height_ : 1.0f);
+    set_char_height(speaker_, line_height);
+    set_char_height(line_, line_height);
+    const float padding = line_height * 0.6f;
 
     // The speaker's portrait: a 128x128 cut-out, square on screen (width = height / aspect).
     const tl::formats::ImagesetImage* head = portrait_ != nullptr && !portrait_name_.empty()
@@ -582,18 +588,20 @@ void Hud::layout() {
                                                  : nullptr;
     const float aspect =
         height_ > 0 ? static_cast<float>(width_) / static_cast<float>(height_) : 1.0f;
-    const float head_tall = kLineHeight * 3.6f;
+    const float head_tall = line_height * 3.6f;
     const float head_wide = head_tall / aspect;
     const float text_left = head != nullptr ? 0.015f + head_wide + 0.015f : 0.015f;
 
     const std::vector<std::string> lines =
-        wrap(line_text_, box_width - text_left - 0.015f, kLineHeight);
+        wrap(line_text_, box_width - text_left - 0.015f, line_height);
 
-    const float text_height = kLineHeight * 1.35f * static_cast<float>(lines.size() + 1);
+    const float text_height = line_height * 1.35f * static_cast<float>(lines.size() + 1);
     // Never shorter than the portrait, or the head hangs out of the box.
     const float inner = head != nullptr && head_tall > text_height ? head_tall : text_height;
     const float box_height = inner + padding * 2.0f;
-    const float bottom = bars_.bottom_edge();
+    const float bottom = width_ < height_
+        ? std::min(bars_.bottom_edge(), 1.0f - tl::core::portrait::bottom(width_, height_) / height_)
+        : bars_.bottom_edge();
     const float top = bottom - box_height - kMargin * 0.5f;
 
     box_->setPosition(kMargin, top);
@@ -622,7 +630,7 @@ void Hud::layout() {
         if (i > 0) body += "\n";
         body += lines[i];
     }
-    line_->setPosition(text_left, padding + kLineHeight * 1.35f);
+    line_->setPosition(text_left, padding + line_height * 1.35f);
     line_->setCaption(body);
 }
 

@@ -1,3 +1,4 @@
+#include "core/portrait.h"
 // The renderer's implementation: resources, materials, scene, meshes, animation, particles, camera.
 // Split from renderer.cpp; the shared
 // declarations are in renderer_impl.h.
@@ -2082,12 +2083,19 @@ void Renderer::Impl::setup_scene() {
     const float aspect = config.height > 0
                              ? static_cast<float>(config.width) / static_cast<float>(config.height)
                              : 4.0f / 3.0f;
-    const float fovy_degrees = config.fov_degrees > 0.0f ? config.fov_degrees : 35.0f;
+    const float fovy_degrees = config.fov_degrees > 0.0f ? config.fov_degrees : tl::core::portrait::fov(aspect);
     camera->setFOVy(Ogre::Radian(Ogre::Degree(fovy_degrees).valueRadians()));
     TL_LOG_INFO("camera: vertical FOV %.2f deg at %ux%u (aspect %.3f)",
                 static_cast<double>(fovy_degrees), config.width, config.height,
                 static_cast<double>(aspect));
 
+    // Move the player above the thumb controls without changing the
+    // world-space focus used for lighting, culling and camera follow.
+    if (aspect < 1.0f) {
+        const float half_height = camera->getFocalLength() *
+            std::tan(camera->getFOVy().valueRadians() * 0.5f);
+        camera->setFrustumOffset(0.0f, -0.16f * half_height);
+    }
     camera->setNearClipDistance(0.05f);
     camera->setAutoAspectRatio(false);
 
@@ -2300,7 +2308,7 @@ bool Renderer::init(const RendererConfig& requested) {
     m.create_interface();
 
     // The in-game minimap / automap system.
-    const float y_ratio = static_cast<float>(config.height) / 768.0f;
+    const float y_ratio = tl::core::portrait::canvas(config.width, config.height) / 768.0f;
     m.automap.init(m.scene, m.window, y_ratio);
     if (config.fullscreen_map) {
         m.automap.set_mode(MapMode::Fullscreen);
@@ -2335,7 +2343,8 @@ void Renderer::Impl::frame_camera_on(Ogre::Entity* entity) {
     // margin stays tight - too generous and the model is a speck in the frame,
     // which defeats the point of looking at it.
     const Ogre::Radian fov = camera->getFOVy();
-    const Ogre::Real distance = (radius / Ogre::Math::Tan(fov * 0.5f)) * 1.15f;
+    const Ogre::Real fit = std::min<Ogre::Real>(1, camera->getAspectRatio());
+    const Ogre::Real distance = (radius / (Ogre::Math::Tan(fov * 0.5f) * fit)) * 1.15f;
 
     // Three-quarter view, slightly above the centre: a front-on orthographic
     // stare makes it hard to tell a correct mesh from a broken one.

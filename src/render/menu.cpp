@@ -1,3 +1,4 @@
+#include "core/portrait.h"
 #include "render/menu.h"
 
 #include "core/log.h"
@@ -1045,7 +1046,7 @@ void MainMenu::layout_console_buttons(float across, float down) {
 // The prompt bar's glyphs and words, against the bottom of the screen: the
 // strip they sit in is 93 authored units tall and anchored there.
 void MainMenu::layout_console_bar(float across, float down) {
-    const float strip_top = down - kConsoleBottomBar * scale_;
+    const float strip_top = down - tl::core::portrait::bottom(across, down) - kConsoleBottomBar * scale_;
     // The strip is 1024 authored units wide and centred, the way every one of
     // these borders is; its contents ride with it rather than with the screen's
     // own left edge.
@@ -1092,7 +1093,7 @@ void MainMenu::layout_console_copyright(float across, float down) {
     // Left-aligned at the authored rectangle's right offset (704), where the console draws the
     // text's left edge; its authored left (240) would sit under the button column.
     copyright_->setPosition(bottom_right.x.offset * scale_ / across,
-                            top_left.y.offset * scale_ / down);
+                            (tl::core::portrait::safe_top + top_left.y.offset * scale_) / down);
     copyright_->show();
 }
 
@@ -1199,7 +1200,7 @@ void MainMenu::layout() {
     // offsets (not the relative scales) by one of them; `CMainMenu::createMenus()` passes false.
     // `UDim::resolve()` in formats/cegui.h is the same arithmetic.
     // The console art's height (`widgets1`, 768) on the console screen.
-    scale_ = down / authored_height(console_mode_ ? widgets1_art_.set : logo_set_, kNativeHeight);
+    scale_ = tl::core::portrait::canvas(across, down) / authored_height(console_mode_ ? widgets1_art_.set : logo_set_, kNativeHeight);
 
     for (Piece& piece : pieces_) {
         if (piece.panel == nullptr || piece.set == nullptr) continue;
@@ -1213,7 +1214,8 @@ void MainMenu::layout() {
         // strip; collapsed into one placement here.
         const float left =
             piece.centred ? (across - w) * 0.5f : piece.position.x.resolve(across, scale_);
-        const float top = piece.position.y.resolve(down, scale_);
+        const float top = tl::core::portrait::safe_top + piece.position.y.resolve(
+            down - tl::core::portrait::safe_top - tl::core::portrait::bottom(across, down), scale_);
 
         piece.panel->setPosition(left / across, top / down);
         piece.panel->setDimensions(w / across, h / down);
@@ -1614,7 +1616,7 @@ bool MainMenu::load_difficulty_layout() {
 
 void MainMenu::console_column_origin(float across, float down, float& left, float& top) const {
     left = kConsoleColumnLeft * scale_;
-    top = kConsoleColumnTop * scale_;
+    top = kConsoleColumnTop * scale_ + tl::core::portrait::safe_top;
     if (!difficulty_mode_ || difficulty_column_path_.empty()) return;
     const PixelRect column = resolve_path(difficulty_column_path_, across, down, scale_);
     left = column.x;
